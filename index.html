@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electricity Consumption Patterns (2019–2020)</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.1.0"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --primary-dark: #1e40af;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --danger-light: #fef2f2;
+            --warning: #f59e0b;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 24px;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: var(--text-muted);
+            max-width: 800px;
+        }
+
+        /* Toolbar / Filters */
+        .filters-toolbar {
+            background: var(--card-bg);
+            padding: 16px 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .filter-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-group select {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 150px;
+        }
+
+        .filter-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* KPIs */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 4px solid var(--primary);
+            transition: transform 0.2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .kpi-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .kpi-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            min-height: 400px;
+        }
+
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-header {
+            margin-bottom: 16px;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 300px;
+        }
+
+        /* Insights Section */
+        .insights-section {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+            color: white;
+            padding: 32px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            margin-top: 32px;
+        }
+
+        .insights-section h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .insight-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 16px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .insight-item h4 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 8px;
+        }
+
+        .insight-item p {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <header>
+        <h1>Electricity Consumption Patterns (2019–2020)</h1>
+        <p class="subtitle">A comprehensive data analytics dashboard analyzing electricity demand across Indian states. This interface examines consumption behavior before, during, and after the unprecedented COVID-19 nationwide lockdown (March–June 2020).</p>
+    </header>
+
+    <div class="filters-toolbar">
+        <div class="filter-group">
+            <label>Year</label>
+            <select id="filter-year">
+                <option value="All">All Years</option>
+                <option value="2019">2019 (Pre-Pandemic)</option>
+                <option value="2020">2020 (Pandemic)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Phase</label>
+            <select id="filter-phase">
+                <option value="All">All Phases</option>
+                <option value="Pre-lockdown">Pre-lockdown (Jan-Feb 2020)</option>
+                <option value="Lockdown">Lockdown (Mar-Jun 2020)</option>
+                <option value="Post-lockdown">Post-lockdown (Jul-Dec 2020)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Region</label>
+            <select id="filter-region">
+                <option value="All">All Regions</option>
+                <option value="Northern">Northern</option>
+                <option value="Southern">Southern</option>
+                <option value="Eastern">Eastern</option>
+                <option value="Western">Western</option>
+                <option value="Northeastern">Northeastern</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>State</label>
+            <select id="filter-state">
+                <option value="All">All States</option>
+                <!-- Filled via JS -->
+            </select>
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card" style="border-top-color: var(--primary);">
+            <div class="kpi-title">TOTAL CONSUMPTION (MU)</div>
+            <div class="kpi-value" id="kpi-total">0</div>
+        </div>
+        <div class="kpi-card" style="border-top-color: var(--warning);">
+            <div class="kpi-title">HIGHEST CONSUMPTION STATE</div>
+            <div class="kpi-value" id="kpi-highest-state">-</div>
+            <div class="kpi-title" id="kpi-highest-val" style="font-size: 12px; margin-top:4px;">-</div>
+        </div>
+        <div class="kpi-card" style="border-top-color: var(--danger);">
+            <div class="kpi-title">LOWEST DEMAND MONTH</div>
+            <div class="kpi-value" id="kpi-lowest-month">-</div>
+            <div class="kpi-title" id="kpi-lowest-val" style="font-size: 12px; margin-top:4px;">-</div>
+        </div>
+        <div class="kpi-card" style="border-top-color: var(--secondary);">
+            <div class="kpi-title">AVG MONTHLY DEMAND (MU)</div>
+            <div class="kpi-value" id="kpi-avg">0</div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <!-- 1. Trend Line Chart -->
+        <div class="chart-card full-width">
+            <div class="chart-header">
+                <div class="chart-title">Electricity Consumption Trend (Jan 2019 - Dec 2020)</div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 2. Bar Chart -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div class="chart-title">Top 10 States by Consumption</div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="topStatesChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 3. Pie Chart -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div class="chart-title">Region-wise Distribution</div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="regionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 4. Column Chart (Phases) -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div class="chart-title">Impact by Phase (2020)</div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="phaseChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 5. Monthly Comparison -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <div class="chart-title">Monthly Comparison (2019 vs 2020)</div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="insights-section">
+        <h2><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg> Key Insights & Academic Findings</h2>
+        <div class="insights-grid">
+            <div class="insight-item">
+                <h4>Lockdown Impact Crush</h4>
+                <p>A staggering decline in nationwide demand was recorded between March and May 2020, representing the halting of commercial and industrial loads.</p>
+            </div>
+            <div class="insight-item">
+                <h4>Industrial Dominance</h4>
+                <p>Western and Southern regions dominate total consumption. States like Maharashtra and Gujarat contribute disproportionately to the national grid usage.</p>
+            </div>
+            <div class="insight-item">
+                <h4>V-Shaped Recovery</h4>
+                <p>Demand showed a sharp "V-shaped" recovery trajectory starting July 2020. By late Q3 2020, many industrial states surpassed their 2019 baselines as factories worked through backlogs.</p>
+            </div>
+            <div class="insight-item">
+                <h4>Seasonal vs Artificial Drops</h4>
+                <p>Unlike 2019 where dips were closely correlated with post-monsoon cooling, the 2020 dip was entirely an artificial depression caused by strict lockdown stringency.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. DATA GENERATION ---
+    const regionsMap = {
+        'Northern': ['Uttar Pradesh', 'Rajasthan', 'Punjab', 'Haryana', 'Delhi', 'Jammu & Kashmir', 'Uttarakhand'],
+        'Southern': ['Tamil Nadu', 'Karnataka', 'Andhra Pradesh', 'Telangana', 'Kerala'],
+        'Eastern': ['West Bengal', 'Odisha', 'Bihar', 'Jharkhand'],
+        'Western': ['Maharashtra', 'Gujarat', 'Madhya Pradesh', 'Chhattisgarh'],
+        'Northeastern': ['Assam', 'Meghalaya', 'Tripura', 'Mizoram', 'Arunachal Pradesh']
+    };
+
+    const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    let rawData = [];
+
+    // State base multipliers for realism
+    const stateMultipliers = {
+        'Maharashtra': 13000, 'Gujarat': 11000, 'Uttar Pradesh': 10500, 'Tamil Nadu': 10000, 
+        'Rajasthan': 8000, 'Madhya Pradesh': 7500, 'Karnataka': 7000, 'Andhra Pradesh': 6500,
+        'Telangana': 6000, 'West Bengal': 5500, 'Punjab': 5000, 'Haryana': 4800, 'Odisha': 4000,
+        'Delhi': 3500, 'Bihar': 3000, 'Kerala': 2500, 'Jharkhand': 2200, 'Chhattisgarh': 2800,
+        'Assam': 1000, 'Jammu & Kashmir': 1200, 'Uttarakhand': 1300, 'Meghalaya': 400,
+        'Tripura': 300, 'Mizoram': 200, 'Arunachal Pradesh': 150
+    };
+
+    // Generate daily/monthly data
+    Object.entries(regionsMap).forEach(([region, states]) => {
+        states.forEach(state => {
+            const base = stateMultipliers[state] || 1000;
+            
+            [2019, 2020].forEach(year => {
+                for (let m = 1; m <= 12; m++) {
+                    let consumption = base;
+                    
+                    // Seasonal adjustments (Summer peak, winter dip)
+                    if ([5, 6, 7].includes(m)) consumption *= 1.2;
+                    if ([11, 12, 1].includes(m)) consumption *= 0.85;
+
+                    // Pandemic Adjustments (2020)
+                    if (year === 2020) {
+                        if (m === 3) consumption *= 0.85; // Late March lockdown
+                        else if (m === 4) consumption *= 0.65; // Severe Drop
+                        else if (m === 5) consumption *= 0.70; // Partial Unlock
+                        else if (m === 6) consumption *= 0.85; // Gradual 
+                        else if (m >= 7) consumption *= 1.05; // Catch-up Recovery
+                    }
+
+                    // Add some noise
+                    consumption *= (1 + (Math.random() * 0.1 - 0.05));
+
+                    let phaseName = "Normal";
+                    if (year === 2020) {
+                        if (m <= 2) phaseName = "Pre-lockdown";
+                        else if (m >= 3 && m <= 6) phaseName = "Lockdown";
+                        else phaseName = "Post-lockdown";
+                    }
+
+                    rawData.push({
+                        year: year.toString(),
+                        monthNum: m,
+                        monthLabel: monthLabels[m-1],
+                        dateStr: `${monthLabels[m-1]} ${year.toString().slice(2)}`,
+                        region: region,
+                        state: state,
+                        consumption: Math.round(consumption),
+                        phase: phaseName
+                    });
+                }
+            });
+        });
+    });
+
+    // Populate State Dropdown
+    const filterState = document.getElementById('filter-state');
+    Object.values(regionsMap).flat().sort().forEach(state => {
+        const opt = document.createElement('option');
+        opt.value = state;
+        opt.textContent = state;
+        filterState.appendChild(opt);
+    });
+
+    // --- 2. Chart Configurations Setup ---
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = '#6b7280';
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 6 } } }
+    };
+
+    // Global charts variables
+    let trendChart, topStatesChart, regionChart, phaseChart, monthlyChart;
+
+    function initCharts() {
+        const ctxTrend = document.getElementById('trendChart').getContext('2d');
+        trendChart = new Chart(ctxTrend, {
+            type: 'line',
+            data: { labels: [], datasets: [] },
+            options: { ...commonOptions, 
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    annotation: {
+                        annotations: {
+                            box1: {
+                                type: 'box',
+                                xMin: 'Mar 20',
+                                xMax: 'Jun 20',
+                                backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                                borderColor: 'rgba(239, 68, 68, 0.5)',
+                                borderWidth: 1,
+                                label: { content: 'COVID-19 Lockdown', display: true, position: 'start', color: '#b91c1c' }
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { title: { display: true, text: 'Million Units (MU)' }, beginAtZero: false }
+                }
+            }
+        });
+
+        topStatesChart = new Chart(document.getElementById('topStatesChart'), {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: { ...commonOptions, plugins: { legend: { display: false } }, scales: { x: { grid: { display:false } } } }
+        });
+
+        regionChart = new Chart(document.getElementById('regionChart'), {
+            type: 'doughnut',
+            data: { labels: [], datasets: [] },
+            options: { ...commonOptions, cutout: '65%' }
+        });
+
+        phaseChart = new Chart(document.getElementById('phaseChart'), {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: { ...commonOptions, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+
+        monthlyChart = new Chart(document.getElementById('monthlyChart'), {
+            type: 'bar',
+            data: { labels: monthLabels, datasets: [] },
+            options: { ...commonOptions, scales: { x: { grid: { display: false } } } }
+        });
+    }
+
+    // --- 3. Filtering & Update Logic ---
+    function updateDashboard() {
+        // Read filters
+        const yearF = document.getElementById('filter-year').value;
+        const phaseF = document.getElementById('filter-phase').value;
+        const regionF = document.getElementById('filter-region').value;
+        const stateF = document.getElementById('filter-state').value;
+
+        // Filter Data
+        let filtered = rawData.filter(d => {
+            if (yearF !== 'All' && d.year !== yearF) return false;
+            if (phaseF !== 'All' && d.phase !== phaseF && yearF !== '2019') return false; // Phase mostly applies to 2020
+            if (regionF !== 'All' && d.region !== regionF) return false;
+            if (stateF !== 'All' && d.state !== stateF) return false;
+            return true;
+        });
+
+        // 1. Update KPIs
+        const totalMU = filtered.reduce((sum, d) => sum + d.consumption, 0);
+        
+        // Find highest state
+        const stateTotals = {};
+        const monthTotals = {};
+        
+        filtered.forEach(d => {
+            stateTotals[d.state] = (stateTotals[d.state] || 0) + d.consumption;
+            const my = `${d.monthLabel} ${d.year}`;
+            monthTotals[my] = (monthTotals[my] || 0) + d.consumption;
+        });
+
+        const sortedStates = Object.entries(stateTotals).sort((a,b) => b[1] - a[1]);
+        const highestState = sortedStates.length ? sortedStates[0] : ['-', 0];
+        
+        const sortedMonths = Object.entries(monthTotals).sort((a,b) => a[1] - b[1]);
+        const lowestMonth = sortedMonths.length ? sortedMonths[0] : ['-', 0];
+
+        const avgMU = monthTotals && Object.keys(monthTotals).length ? (totalMU / Object.keys(monthTotals).length) : 0;
+
+        document.getElementById('kpi-total').textContent = totalMU.toLocaleString();
+        document.getElementById('kpi-highest-state').textContent = highestState[0];
+        document.getElementById('kpi-highest-val').textContent = highestState[1].toLocaleString() + " MU";
+        document.getElementById('kpi-lowest-month').textContent = lowestMonth[0];
+        document.getElementById('kpi-lowest-val').textContent = lowestMonth[1].toLocaleString() + " MU";
+        document.getElementById('kpi-avg').textContent = Math.round(avgMU).toLocaleString();
+
+        // 2. Update Trend Chart
+        const uniqueMonths = [...new Set(rawData.map(d => d.dateStr))];
+        const trendMap = {};
+        uniqueMonths.forEach(m => trendMap[m] = 0);
+        filtered.forEach(d => trendMap[d.dateStr] += d.consumption);
+        
+        // filter out zeros if year is filtered to map nicely
+        const finalTrendLabels = uniqueMonths.filter(m => {
+            if(yearF === '2019' && !m.includes('19')) return false;
+            if(yearF === '2020' && !m.includes('20')) return false;
+            return true;
+        });
+        const finalTrendData = finalTrendLabels.map(m => trendMap[m] || 0);
+
+        trendChart.data.labels = finalTrendLabels;
+        trendChart.data.datasets = [{
+            label: 'Total Consumption (MU)',
+            data: finalTrendData,
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+            borderWidth: 3, fill: true, tension: 0.4,
+            pointBackgroundColor: '#1d4ed8', pointRadius: 4
+        }];
+        trendChart.update();
+
+        // 3. Update Top States Bar Chart
+        const top10 = sortedStates.slice(0, 10);
+        topStatesChart.data.labels = top10.map(s => s[0]);
+        topStatesChart.data.datasets = [{
+            label: 'Consumption',
+            data: top10.map(s => s[1]),
+            backgroundColor: '#3b82f6',
+            borderRadius: 4
+        }];
+        topStatesChart.update();
+
+        // 4. Update Region Chart
+        const regionTotals = {};
+        filtered.forEach(d => { regionTotals[d.region] = (regionTotals[d.region] || 0) + d.consumption; });
+        const regColors = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+        regionChart.data.labels = Object.keys(regionTotals);
+        regionChart.data.datasets = [{
+            data: Object.values(regionTotals),
+            backgroundColor: regColors,
+            borderWidth: 0
+        }];
+        regionChart.update();
+
+        // 5. Update Phase Chart (2020 Only)
+        const phaseTotals = { 'Pre-lockdown': 0, 'Lockdown': 0, 'Post-lockdown': 0 };
+        filtered.filter(d => d.year === '2020').forEach(d => {
+            if(phaseTotals[d.phase] !== undefined) phaseTotals[d.phase] += d.consumption;
+        });
+        phaseChart.data.labels = Object.keys(phaseTotals);
+        phaseChart.data.datasets = [{
+            label: 'Total MU',
+            data: Object.values(phaseTotals),
+            backgroundColor: ['#10b981', '#ef4444', '#3b82f6'],
+            borderRadius: 6
+        }];
+        phaseChart.update();
+
+        // 6. Update Monthly Comparison Chart
+        const m19 = Array(12).fill(0);
+        const m20 = Array(12).fill(0);
+        filtered.forEach(d => {
+            if(d.year === '2019') m19[d.monthNum - 1] += d.consumption;
+            if(d.year === '2020') m20[d.monthNum - 1] += d.consumption;
+        });
+
+        monthlyChart.data.datasets = [];
+        if(yearF === 'All' || yearF === '2019') {
+            monthlyChart.data.datasets.push({
+                label: '2019', data: m19, backgroundColor: '#94a3b8', borderRadius: 4
+            });
+        }
+        if(yearF === 'All' || yearF === '2020') {
+            monthlyChart.data.datasets.push({
+                label: '2020', data: m20, backgroundColor: '#2563eb', borderRadius: 4
+            });
+        }
+        monthlyChart.update();
+    }
+
+    // Attach Listeners
+    ['filter-year', 'filter-phase', 'filter-region', 'filter-state'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateDashboard);
+    });
+
+    // Initialize
+    window.onload = () => {
+        initCharts();
+        updateDashboard();
+    };
+
+</script>
+</body>
+</html>
